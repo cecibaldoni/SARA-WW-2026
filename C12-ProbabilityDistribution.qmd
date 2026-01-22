@@ -1,0 +1,130 @@
+---
+title: "Probability Distributions - C13"
+author: "Cecilia Baldoni"
+format: html
+editor: visual
+---
+
+## Introduction to Tidyverse
+Before we start, we need to load our tools. You have already used `readr` for data and `ggplot2` for plots. Both of these belong to a collection of packages called the **tidyverse**. 
+
+Think of the **tidyverse** as a specialized toolbox for scientists. Instead of carrying individual packages, you just grab the whole box.
+```{r setup, message=FALSE}
+# Install the tidyverse if you haven't already
+# install.packages("tidyverse")
+
+# Load our toolkit
+library(tidyverse)
+
+```
+
+## Part 1: Discrete Uniform Distribution
+
+In a uniform distribution, every outcome has the exact same chance of happening. Imagine rolling a fair six-sided die.
+
+
+**Exercise**: Rolling the Die
+We will use the `sample()` function to "roll" a die 1,000 times.
+
+```{r dice, message=FALSE}
+
+# Simulate the data
+# We choose numbers from 1 to 6 (like in a classic die), we "sample" 1000 times, with replacement (each outcome can happen again and again)
+
+# Roll a 6-sided die 1000 times
+rolls <- sample(1:6, size = 1000, replace = TRUE)
+
+# Look at the first 20 numbers we generated
+head(rolls, 20)
+
+# Visualize the outcome
+rolls_data <- tibble(outcome = rolls)
+
+ggplot(rolls_data, aes(x = factor(outcome))) +
+  geom_bar() +
+  labs(title = "Uniform Distribution: 1,000 Die Rolls", x = "Side of Die", y = "Count")
+```
+
+## Part 2: Binomial Distribution
+
+The Binomial Distribution is used when you have a fixed number of trials with only *two outcomes* (Yes/No, Pass/Fail, Heads/Tails, Presence/Absence, 0/1).
+
+**Exercise**:
+We will use rbinom() (Random Binomial) to simulate flipping 10 coins.
+
+```{r coin-flip, message=FALSE}
+
+# Simulate the data
+# We use rbinom. Let's flip 1 coin, with a 50% chance of heads. 1 = Heads, 0 = Tails.
+rbinom(n = 1, size = 1, prob = 0.5)
+
+# Now, let's flip 10 coins and count the heads. We will do this experiment 1,000 times.
+coin_results <- rbinom(n = 1000, size = 10, prob = 0.5)
+
+# Look at the first few results (how many heads in each set of 10)
+head(coin_results)
+
+# Visualize the outcome
+# Converts our list of numbers into a table format that ggplot can understand
+coin_data <- tibble(heads = coin_results)
+
+ggplot(coin_data, aes(x = heads)) +
+  geom_bar() +
+  scale_x_continuous(breaks = 0:10) +
+  labs(title = "Binomial Distribution: 1,000 Trials of 10 Flips")
+```
+
+## Part 3: Normal Distribution
+
+The Normal distribution describes things that group around an average, like height.
+
+The `dnorm()` function tells us the "height" (or the density) of the bell curve at any point. Let's see the value for a person who is 170cm tall, if the average is 170 cm
+
+```{r normal, message=FALSE}
+ggplot(data.frame(x = c(140, 200)), aes(x = x)) +
+  stat_function(fun = dnorm, args = list(mean = 170, sd = 10), color = "red", linewidth = 1) +
+  labs(title = "The Theoretical Normal Curve (Mean = 170cm)",
+       x = "Height (cm)",
+       y = "Density")
+```
+
+Let's create 1,000 "fake humans" with an average height of 170cm.
+
+```{r heights, message=FALSE}
+fake_heights <- rnorm(n = 1000, mean = 170, sd = 10)
+
+# Look at the first 5 heights
+head(fake_heights, 5)
+
+# Visualise the bell curve
+height_data <- tibble(height = fake_heights)
+
+ggplot(height_data, aes(x = height)) +
+  geom_histogram(binwidth = 2) +
+  labs(title = "Normal Distribution: 1,000 Simulated Heights")
+```
+
+## Part 4: LIVE DATA
+
+Now, we will enter the heights from the students and instructors.
+
+Step A: Create the list (Students: Edit the numbers inside the c( ) below!)
+
+```{r live-data, message=FALSE}
+
+# Replace these with the real heights from the room
+my_class_heights <- c(170, 165, 180, 172, 168, 175, 160, 185, 170, 172, 167, 169, 174, 171, 178, 166)
+
+# Put them in a table
+class_table <- tibble(height = my_class_heights)
+
+```
+
+Step B: Plot our class
+
+```{r plot, message=FALSE}
+ggplot(class_table, aes(x = height)) +
+  geom_histogram(binwidth = 5, fill = "steelblue") +
+  labs(title = "Our Class Distribution", x = "Height (cm)")
+```
+
