@@ -1,9 +1,6 @@
 ---
 title: "C15-C16-Exercises"
-format:
-  html:
-    code-fold: true
-    code-summary: "Show the code"
+format: html
 ---
 
 # SARA Winter School 2026
@@ -55,18 +52,15 @@ Run the t-test.
 
 **Question**: Look at the p-value. Is it less than 0.05? Does this suggest the difference is significant?
 
-```{r ttest exercise, message=FALSE}
-#| code-fold: true
-#| code-summary: "Click to see the answer code"
+<details>
 
+<summary>**Click to show the Answer**</summary>
+```{r ttest exercise, message=FALSE}
 # Run the T-test
 
 t_result <- t.test(lifeExp ~ continent, data = t_data)
 print(t_result)
 ```
-
-
-<details> <summary>Answer</summary>
 
 Yes, the p-value ($0.0003754$) is significantly lower than the $0.05$ threshold. This suggests that the difference in life expectancy between the Americas and Europe is statistically significant. In plain English: we can be very confident that the approximately 4-year gap between these two continents is real and not just a result of random variation in the 2007 data.
 
@@ -89,10 +83,12 @@ ggplot(data_07, aes(x = continent, y = gdpPercap, fill = continent)) +
 ### Exercise 2
 
 Run the ANOVA for gdpPercap across continents.
+**Question**: Focus on the F-value: is it much larger than 1? What does this tell you about the "Signal" vs "Noise"?
 
+<details>
+
+<summary>**Click to show the Answer**</summary>
 ```{r anova, message=FALSE}
-#| code-fold: true
-#| code-summary: "Click to see the answer code"
 
 # Create the model
 gdp_model <- aov(gdpPercap ~ continent, data = data_07)
@@ -100,11 +96,6 @@ gdp_model <- aov(gdpPercap ~ continent, data = data_07)
 # View the summary
 summary(gdp_model)
 ```
-
-
-**Question**: Focus on the F-value: is it much larger than 1? What does this tell you about the "Signal" vs "Noise"?
-
-<details> <summary>Answer</summary>
 
 Yes, an F-value of $25.24$ is much larger than $1$. In an ANOVA, the F-value represents the ratio of between-group variance (the "Signal" of the continents being different) to within-group variance (the "Noise" of differences between countries inside the same continent).Because the F-value is so high, it tells us that the "Signal" is $25$ times stronger than the "Noise." The variation in wealth is primarily driven by which continent a country belongs to, rather than random differences between individual countries.
 
@@ -131,19 +122,18 @@ print(dev_table)
 
 Run the chisq.test() on the 'dev_table' you just created.
 
-```{r chitest, message=FALSE}
-#| code-fold: true
-#| code-summary: "Click to see the answer code"
-
-chi_result <- chisq.test(dev_table)
-print(chi_result)
-```
-
 **Questions**
 1. Is X-squared much larger than the df (4)? What does it mean?
 2. If X-squared is high and $p < 0.05$, what is your generalization about the link between Continent and Development Status?
 
-<details> <summary>Answer</summary>
+<details>
+
+<summary>**Click to show the Answer**</summary>
+```{r chitest, message=FALSE}
+chi_result <- chisq.test(dev_table)
+print(chi_result)
+```
+
 
 Since the $X^2$ is very high and the p-value is effectively zero, we conclude that continent and development status are strongly linked. Development is not distributed randomly across the globe; some continents (like Europe) have a much higher concentration of "Developed" countries (Life Exp > 70) than others (like Africa). The two categories are dependent on one another.
 
