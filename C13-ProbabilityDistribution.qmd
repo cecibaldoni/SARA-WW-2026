@@ -1,14 +1,15 @@
 ---
 title: "Probability Distributions - C13"
-author: "Cecilia Baldoni"
+author: "Cecilia Baldoni & Kavitha Kannan"
 format: html
-editor: visual
 ---
 
-## Introduction to Tidyverse
-Before we start, we need to load our tools. You have already used `readr` for data and `ggplot2` for plots. Both of these belong to a collection of packages called the **tidyverse**. 
+## The tidyverse
+
+Before we start, we need to load our tools. You have already used `readr` for data and `ggplot2` for plots. Both of these belong to a collection of packages called the **tidyverse**.
 
 Think of the **tidyverse** as a specialized toolbox for scientists. Instead of carrying individual packages, you just grab the whole box.
+
 ```{r setup, message=FALSE}
 # Install the tidyverse if you haven't already
 # install.packages("tidyverse")
@@ -22,9 +23,7 @@ library(tidyverse)
 
 In a uniform distribution, every outcome has the exact same chance of happening. Imagine rolling a fair six-sided die.
 
-
-**Exercise**: Rolling the Die
-We will use the `sample()` function to "roll" a die 1,000 times.
+To roll the die, we will use the `sample()` function to run 1,000 times.
 
 ```{r dice, message=FALSE}
 
@@ -49,8 +48,7 @@ ggplot(rolls_data, aes(x = factor(outcome))) +
 
 The Binomial Distribution is used when you have a fixed number of trials with only *two outcomes* (Yes/No, Pass/Fail, Heads/Tails, Presence/Absence, 0/1).
 
-**Exercise**:
-We will use rbinom() (Random Binomial) to simulate flipping 10 coins.
+**Exercise**: We will use `rbinom()` (Random Binomial) to simulate flipping 10 coins.
 
 ```{r coin-flip, message=FALSE}
 
@@ -104,27 +102,65 @@ ggplot(height_data, aes(x = height)) +
   labs(title = "Normal Distribution: 1,000 Simulated Heights")
 ```
 
-## Part 4: LIVE DATA
+## Exercises
 
-Now, we will enter the heights from the students and instructors.
+### Exercise 1
 
-Step A: Create the list (Students: Edit the numbers inside the c( ) below!)
+In a small town, a local candidate has a **70% (0.7)** approval rating. If you randomly survey **20** people, how many "Supporters" do you expect to find?
 
-```{r live-data, message=FALSE}
+**Task:** Modify the `size` and the `prob` in the code below.
 
-# Replace these with the real heights from the room
-my_class_heights <- c(170, 165, 180, 172, 168, 175, 160, 185, 170, 172, 167, 169, 174, 171, 178, 166)
+```{r exercise-1}
+# How would you change this code to reflect the scenario of 0.7 approval rating and a sample of 20 people?
+survey_results <- rbinom(n = 1000, size = 10, prob = 0.5)
 
-# Put them in a table
-class_table <- tibble(height = my_class_heights)
+survey_data <- tibble(supporters = survey_results) 
 
+ggplot(survey_data, aes(x = supporters)) +
+  geom_bar(fill = "darkorange") +
+  scale_x_continuous(breaks = 0:20) +
+  labs(title = "Expected Number of Supporters in a Survey of 20",
+       x = "Number of Supporters Found",
+       y = "Frequency")
 ```
 
-Step B: Plot our class
+### Exercise 2
 
-```{r plot, message=FALSE}
-ggplot(class_table, aes(x = height)) +
-  geom_histogram(binwidth = 5, fill = "steelblue") +
-  labs(title = "Our Class Distribution", x = "Height (cm)")
+A researcher is studying 4 types of posts: 1=News, 2=Photo, 3=Video, 4=Ad. The algorithm shows them all with *equal frequency*.
+
+Modify the code below.
+
+```{r exercise-2}
+# How would you change this code to reflect the scenario of the 4 equally frequent scenarios?
+scrolled_posts <- sample(1:6, size = 500, replace = TRUE)
+
+# Convert to a table for plotting
+post_data <- tibble(type = scrolled_posts) 
+
+ggplot(post_data, aes(x = factor(type))) +
+  geom_bar(fill = "purple") +
+  labs(title = "Frequency of Post Types Seen", 
+       x = "Post Type (1=News, 2=Photo, 3=Video, 4=Ad)",
+       y = "Count")
 ```
 
+
+### Exercise 3
+
+IQ scores follow a Normal Distribution (Bell Curve). The average (mean) is 100 and the standard deviation (spread) is 15.
+
+Update the `mean` and `sd` in the rnorm function.
+
+```{r exercise-3}
+# How would you change this code to reflect the IQ distribution?
+iq_scores <- rnorm(n = 1000, mean = 170, sd = 10)
+
+# Convert to a table for plotting
+iq_data <- tibble(score = iq_scores) 
+
+ggplot(iq_data, aes(x = score)) +
+  geom_histogram(binwidth = 5, fill = "seagreen", color = "white") +
+  labs(title = "Distribution of 1,000 Simulated IQ Scores",
+       x = "IQ Score",
+       y = "Number of People")
+```

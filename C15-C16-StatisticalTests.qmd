@@ -1,0 +1,390 @@
+---
+title: "C15-C16-Hypothesis Testing"
+author: "Cecilia Baldoni & Kavitha Kannan"
+format: html
+---
+
+## Setup
+
+As always, we start by loading the **tidyverse**. Remember, this is our "toolbox" that includes `ggplot2` for charts and `dplyr` for handling data.
+
+```{r setup, message=FALSE}
+library(tidyverse)
+```
+
+## The T-test
+
+In this scenario, we will compare two groups with a t-test. The question we are asking is the following: does taking a week off social media reduce anxiety levels?
+
+**Null Hypothesis (**$H_0$): There is NO difference in anxiety between the groups.
+
+**Alternative Hypothesis (**$H_a$): The Detox group has lower anxiety.
+
+```{r t-test, message=FALSE}
+
+
+# We simulate 15 people in each group
+detox_scores <- rnorm(n = 15, mean = 20, sd = 5)   
+regular_scores <- rnorm(n = 15, mean = 30, sd = 5) 
+
+social_media_study <- tibble(group = c(rep("Detox", 15), rep("Regular", 15)),
+                             anxiety = c(detox_scores, regular_scores))
+
+# Visualize the boxplot, are there differences?
+
+ggplot(social_media_study, aes(x = group, y = anxiety, fill = group)) +
+  geom_boxplot()
+```
+
+Now we can run the statistical test. In R we can run the function `t.test()`
+
+```{r t-test-function, message=FALSE}
+
+# Does 'anxiety' depend on the 'group'?
+t_result <- t.test(anxiety ~ group, data = social_media_study)
+
+t_result
+
+```
+
+The output from the `t.test()` shows you 4 important information:
+
+1.  p-value: `2.976e-06` means 0.000002976 (or: take the decimal point and move it 6 places to the left). This number is much smaller than our 0.05, meaning that the difference we see is highly significant.
+2.  estimates: `mean in group Detox: 19.59 | mean in group Regular: 31.96`. These numbers are the average anxiety scores in the two groups. We can sau that the people in the detox group had anxiety score 12 points lower than the regular group
+3.  confidence interval: `95 percent confidence interval: -16.64, -8.10`. If we ran this study 100 times, the difference between the groups would always falls between these two numbers. Since both numbers are negative (they do not include zero) we are *confident* that there is a real gap between groups.
+4.  alternative hypothesis: `true difference in means... is not equal to 0`. This means that the test found enough evidence to say that these two groups are statistically different from each other.
+
+### Exercises
+
+#### Exercise 1
+
+A researcher wants to see if there is a significant difference in annual salary (in thousands) between two groups:
+
+-   Group A (Men): Mean = 75, SD = 10, $n = 30$
+-   Group B (Women): Mean = 68, SD = 10, $n = 30$
+
+Complete the `t.test()` function to see if this \$7,000 difference is statistically significant.
+
+```{r exercise-ttest1, message=FALSE}
+
+# Generate the data
+set.seed(123) # This keeps the "random" numbers the same for everyone
+men_salary <- rnorm(30, mean = 75, sd = 10)
+women_salary <- rnorm(30, mean = 68, sd = 10)
+
+salary_study <- tibble(gender = c(rep("Men", 30), rep("Women", 30)),
+                       salary = c(men_salary, women_salary))
+
+# Run the test
+# t.test(____ ~ ____, data = salary_study)
+```
+
+<details>
+
+<summary>**Click to show the Answer**</summary>
+
+```{r answer-ttest1, message=FALSE}
+
+t.test(salary ~ gender, data = salary_study)
+```
+
+</details>
+
+The p-value should be less than 0.05. This suggests that the gender pay gap in this sample is statistically significant, meaning it is unlikely to have happened by chance.
+
+#### Exercise 2
+
+Do students who attend a "Prep Session" score higher on exams than those who study alone?
+
+-   Prep Group: $n = 20$, Mean Score = 85
+-   Self-Study Group: $n = 20$, Mean Score = 82
+-   Standard Deviation: 5 for both groups
+
+How do we change the code to reflect the number from our data?
+
+```{r exercise-ttest2, message=FALSE}
+
+# Change all "10" with the correct data
+prep_group <- rnorm(10, mean = 10, sd = 10)
+self_study <- rnorm(10, mean = 10, sd = 10)
+
+exam_data <- tibble(method = c(rep("Prep", 10), rep("Self", 10)),
+                    score = c(prep_group, self_study))
+```
+
+Run the $t$-test and look at the Confidence Interval. Does it include zero?
+
+<details>
+
+<summary>**Click to show the Answer**</summary>
+
+```{r answer-ttest2, message=FALSE}
+prep_group <- rnorm(20, mean = 85, sd = 5)
+self_study <- rnorm(20, mean = 82, sd = 5)
+
+exam_data <- tibble(method = c(rep("Prep", 20), rep("Self", 20)),
+                    score = c(prep_group, self_study))
+
+t.test(score ~ method, data = exam_data)
+```
+
+</details>
+
+If the 95% confidence interval includes 0, it means we cannot be certain there is a real difference. If the p-value is $> 0.05$, we fail to reject the Null Hypothesis.
+
+## ANOVA
+
+ANOVA (*AN*alysis *O*f *VA*riance) is used when you have three or more groups and you want to know if their averages (means) are different. If you run many T-tests between 2 groups, you increase the chance of finding a "false positive" (thinking something is significant when it is just luck). ANOVA looks at everything at once to keep the results reliable.
+
+For our scenario, a researcher wants to know if the medium of reading (Physical Book, E-reader, or Audio-book) affect how much information people retain.
+
+**The Null Hypothesis (**$H_0$): All groups are exactly the same. There is no difference in their retention score. \* **The Alternative Hypothesis (**$H_a$): At least one group has a different retention score than the others.
+
+We will create 3 groups with 5 people in each. We measure their retention on a score from 1–100.
+
+```{r anova-data, message=FALSE}
+# We create 5 random people for each of the 3 categories
+reading_data <- tibble(medium = c(rep("Physical", 5), rep("E-reader", 5), rep("Audiobook", 5)), 
+                       retention = c(rnorm(5, mean = 88, sd = 3),  
+                                     rnorm(5, mean = 82, sd = 3),  
+                                     rnorm(5, mean = 75, sd = 3)))
+
+# Let's look at our table to make sure it worked
+head(reading_data, 10)
+```
+
+To run an ANOVA in R, we use the `aov()` function.
+
+If you just run `aov()`, R calculates the math but doesn't show you the p-value: it stores all the complex details inside a "model object." To see the table with the p-value, we must wrap that object in the `summary()` function.
+
+```{r anova, message=FALSE}
+# We create the model and save it as 'my_anova'
+my_anova <- aov(retention ~ medium, data = reading_data)
+
+# We use summary() to print the report
+# This is how we actually see our p-value
+summary(my_anova)
+```
+
+When you look at the output of summary(my_anova), focus on these columns:
+
+1.  Df (Degrees of Freedom): This tells you about the number of groups. Since we have 3 mediums, R shows 2 ($3 - 1 = 2$).
+2.  F value: This number shows the difference between groups. If F is around 1 the difference between your groups is about the same as the random "noise" inside the groups. This means the groups are basically the same. If the number is much larger than 1, the difference between groups is large.
+3.  Pr(\>F): This is the p-value. If you see stars next to the number `*`, it means the test is very confident the result isn't just luck.
+
+### Exercises
+
+#### Exercise 1
+
+A company is testing three different ways to train new employees: Mentorship, Online Modules, and In-Person Workshops. They want to know if the training type changes the "Job Competency Score" (out of 100).
+
+Here are the average scores for each category:
+
+-   Mentorship: Average score of 85
+-   Online: Average score of 70
+-   In-Person: Average score of 78
+
+In the code below, update the mean values for each group and the n (sample size) to 20 people per group.
+
+```{r exercise-anova1, message=FALSE}
+
+# What do we change in this code?
+training_data <- tibble(method = c(rep("Mentorship", 5), rep("Online", 5), rep("In-person", 5)),
+                        score = c(rnorm(5, mean = 50, sd = 5),  
+                                  rnorm(5, mean = 50, sd = 5),  
+                                  rnorm(5, mean = 50, sd = 5)))
+
+# Run the test
+#training_model <- aov(___ ~ ___, data = training_data)
+#summary(___)
+```
+
+<details>
+
+<summary>**Click to show the Answer**</summary>
+
+```{r anova1-answer, message=FALSE}
+
+# What do we change in this code?
+training_data <- tibble(method = c(rep("Mentorship", 20), rep("Online", 20), rep("In-person", 20)),
+                        score = c(rnorm(20, mean = 85, sd = 5),  
+                                  rnorm(20, mean = 70, sd = 5),  
+                                  rnorm(20, mean = 78, sd = 5)))
+
+# Run the test
+training_model <- aov(score ~ method, data = training_data)
+summary(training_model)
+```
+
+</details>
+
+#### Exercise 2
+
+We are comparing 3 types of therapy for anxiety. Even if the means are different, if the Standard Deviation (sd) is too high, the "noise" will drown out the "signal," and the p-value will not be significant.
+
+Here are the average scores for each category:
+
+-   Mentorship: Average score of 85
+-   Online: Average score of 70
+-   In-Person: Average score of 78
+
+In the code below, run the code as it is (with sd = 2), and look at the p-value. Then, change the sd to 20 for all three groups and run it again. Does the p-value become larger or smaller when you increase the noise?
+
+```{r exercise-anova2, message=FALSE}
+
+# Keep the means as they are, but experiment with the 'sd'
+therapy_data <- tibble(
+  type = c(rep("CBT", 10), rep("Group", 10), rep("Exercise", 10)),
+  anxiety_reduction = c(rnorm(10, mean = 15, sd = 2),  
+                        rnorm(10, mean = 10, sd = 2),  
+                        rnorm(10, mean = 5, sd = 2))   
+)
+
+# Run the test
+therapy_model <- aov(anxiety_reduction ~ type, data = therapy_data)
+summary(therapy_model)
+```
+
+## Chi-square Test
+
+In the previous tests (T-test and ANOVA), we were looking for differences in averages of numbers. In a Chi-Square test, we don't have averages. Instead, we have counts. We are counting how many people fall into specific categories.
+
+In this scenario we are asking this question: is there a link between employment type (Freelance vs. Salaried) and job satisfaction (Satisfied vs. Not Satisfied)?
+
+In R, we use the `chisq.test()` function. To use it correctly, we need to reorganise the data into a matrix format, not in a tibble.
+
+```{r chi-squared, message=FALSE}
+
+# We build a table with 2 rows and 2 columns
+# We provide the numbers in a list: c(30, 20, 40, 10)
+
+job_matrix <- matrix(c(30, 20,  # Row 1: Freelance counts
+                       40, 10), # Row 2: Salaried counts
+                     nrow = 2,  
+                     
+                     byrow = TRUE) # R will fill the table row by row
+
+# To make it readable, we give the rows and columns names
+colnames(job_matrix) <- c("Satisfied", "Not_Satisfied")
+rownames(job_matrix) <- c("Freelance", "Salaried")
+
+# Let's look at our table
+job_matrix
+```
+
+The Chi-Square test compares the Observed counts (what we actually found) with Expected counts (what we would expect to see if there was absolutely no link between the two categories).
+
+**Null Hypothesis (**$H_0$): Employment type and satisfaction are independent (there is no link). **Alternative Hypothesis (**$H_a$): Employment type and satisfaction are linked.
+
+Now we are ready to run the test in R. Unlike the ANOVA, we don't need to wrap this in `summary()`. We just run the function directly on our matrix.
+
+```{r chi-squared-test, message=FALSE}
+
+# Run the test
+chi_results <- chisq.test(job_matrix)
+
+# Print the results
+chi_results
+```
+
+When you look at the results, you will see three main numbers:
+
+1.  X-squared: If $X^2$ is roughly equal to or smaller than your $df$, the difference between "Observed" and "Expected" data is negligible. If $X^2$ is significantly larger than your $df$, the "Observed" data is drifting far away from what we would expect by chance, suggesting a strong association.
+2.  df (Degrees of Freedom): For a $2 \times 2$ table, this is always 1.
+3.  p-value: If P \< 0.05: We conclude there is a significant link between being salaried/freelance and being satisfied.
+
+### Exercises
+
+#### Exercise 1
+
+A political scientist is investigating if being a home owner (Owner vs. Renter) is associated with voting behavior (Voted vs. Did Not Vote) in a local election.
+
+This is your data:
+
+-   Home Owners: 500 voted, 100 did not
+-   Renters: 200 voted, 400 did not
+
+Fill in the `matrix()` with these four numbers. Remember that R fills the matrix row by row, so the first two numbers should be your first row (Owners), and the next two should be your second row (Renters).
+
+```{r exercise-cs1, message=FALSE}
+# Replace the zeros with the numbers from the scenario above
+voting_matrix <- matrix(c(10, 10,  # Row 1: Owners (Voted, Not Voted)
+                          10, 10), # Row 2: Renters (Voted, Not Voted)
+                        nrow = 2, 
+                        byrow = TRUE)
+
+# Add the labels so the output is readable
+colnames(voting_matrix) <- c("Voted", "Did_Not_Vote")
+rownames(voting_matrix) <- c("Owners", "Renters")
+
+# Run the test
+```
+
+**Question**: what does the Chi-squared tell you about the relationship between owning a home and voting?
+
+<details>
+
+<summary>**Click to show the Answer**</summary>
+
+```{r cs1-answer, message=FALSE}
+
+voting_matrix <- matrix(c(500, 100,  # Row 1: Owners (Voted, Not Voted)
+                          200, 400), # Row 2: Renters (Voted, Not Voted)
+                        nrow = 2, 
+                        byrow = TRUE)
+
+# Add the labels so the output is readable
+colnames(voting_matrix) <- c("Voted", "Did_Not_Vote")
+rownames(voting_matrix) <- c("Owners", "Renters")
+
+# Run the test
+chisq.test(voting_matrix)
+```
+
+</details>
+
+
+
+
+#### Exercise 2
+
+A sociologist wants to know if the academic position (Faculty vs. Student) is linked to the news source (Traditional Media vs. Social Media).
+
+Here is your data:
+
+-   Faculty: 80 use Traditional, 20 use Social Media
+-   Students: 40 use Traditional, 60 use Social Media
+
+Build the matrix and run the test. Based on the output, is the X-squared value "large" compared to the df of 1?
+
+```{r exercise-cs2, message=FALSE}
+
+# Build your matrix here
+news_matrix <- matrix(c(80, 20, 
+                        40, 60), 
+                      nrow = 2, byrow = TRUE)
+
+# Run the chi-square test
+# chisq.test(______)
+```
+
+
+<details>
+
+<summary>**Click to show the Answer**</summary>
+
+```{r cs2-answer, message=FALSE}
+
+# Build your matrix here
+news_matrix <- matrix(c(80, 20, 
+                        40, 60), 
+                      nrow = 2, byrow = TRUE)
+
+# Run the chi-square test
+chisq.test(news_matrix)
+```
+
+
+The Chi-squared test reveals a highly significant relationship between home ownership and voting ($X^2 = 306.52, p < 0.001$). This confirms that home ownership is a very strong predictor of voting behavior.
+
+</details>
