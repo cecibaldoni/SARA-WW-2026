@@ -83,6 +83,7 @@ ggplot(data_07, aes(x = continent, y = gdpPercap, fill = continent)) +
 ### Exercise 2
 
 Run the ANOVA for gdpPercap across continents.
+
 **Question**: Focus on the F-value: is it much larger than 1? What does this tell you about the "Signal" vs "Noise"?
 
 <details>
@@ -120,7 +121,7 @@ print(dev_table)
 
 ## Exercise 3
 
-Run the chisq.test() on the 'dev_table' you just created.
+Run the `chisq.test()` on the 'dev_table' you just created.
 
 **Questions**
 1. Is X-squared much larger than the df (4)? What does it mean?

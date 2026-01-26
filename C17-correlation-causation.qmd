@@ -1,0 +1,296 @@
+---
+title: "C17: Correlation & Causation"
+author: "Cecilia Baldoni & Kavitha Kannan"
+format: html
+---
+
+## Setup
+
+For this session, we will use the tidyverse for our data manipulation and visualization, and the gapminder package, which contains a famous dataset on global development.
+
+```{r setup, message=FALSE}
+library(tidyverse)
+library(gapminder)
+```
+
+Before anything, let's have a look at the dataset.
+
+```{r inspection}
+# Look at the structure of the data
+glimpse(gapminder)
+
+```
+
+Which variables are Numerical (numbers we can correlate)?
+
+Which variables are Categorical (groups we can use for Simpson's Paradox)?
+
+Why can't we correlate country with lifeExp?
+
+## Visualizing Relationships
+
+Before we look at any numbers, we must look at our data. As  scientists, we want to see how variables move together. 
+
+We will use `geom_point()` to create a scatterplot.
+
+In this example, we will look at the relationship between Life Expectancy (how long people live) and GDP per Capita (how much wealth a country has). We filter for the year 2007 to look at a "snapshot" of the world.
+
+```{r plot2007, message=FALSE}
+
+# Create a subset for the year 2007
+data_2007 <- gapminder %>% 
+  filter(year == 2007)
+
+# Plot the relationship
+ggplot(data_2007, aes(x = gdpPercap, y = lifeExp)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", color = "red", se = FALSE) +
+  labs(title = "Health vs. Wealth (2007)",
+       x = "GDP per Capita (USD)",
+       y = "Life Expectancy (Years)")
+```
+
+**Why the red line?**
+
+The red line is a *Linear Model*. It shows the "average" trend. However, notice how the points in the bottom-left corner are very crowded, and the relationship is actually curved. This tells us that a simple straight line might not tell the whole story!
+
+## Pearson Correlation Coefficient ($r$)
+
+The Pearson correlation coefficient ($r$) is a number that summarizes the "strength" and "direction" of a linear relationship.
+
+- **+1**: A perfect positive relationship (both go up).
+- **-1**: A perfect negative relationship (one goes up, one goes down).
+- **0**: No relationship at all (a random cloud).
+
+In R, we calculate this using the `cor()` function.
+
+```{r corr, message=FALSE}
+# Calculate the correlation between GDP and Life Expectancy
+cor(data_2007$gdpPercap, data_2007$lifeExp)
+```
+
+This is a strong positive correlation, but it is not "perfect" (which would be 1.0) because the data is "messy" and curved.
+
+## The Correlation Test
+
+Is our $r$ value "real," or did it just happen by chance in this specific sample? 
+
+We use `cor.test()` to find the p-value.
+
+```{r p-value, message=FALSE}
+# Run the statistical test
+cor.test(data_2007$gdpPercap, data_2007$lifeExp)
+
+```
+
+The output shows 3 main things:
+
+- p-value: 2.2e-16 (almost zero). Since it is much smaller than 0.05, we are very confident the link is real.
+- sample estimates (cor): 0.678. This is our $r$ value.
+- 95 percent confidence interval: The range where the "true" world correlation likely falls.
+
+## Correlation $\neq$ Causation
+
+This is the most important rule in statistics. Just because R shows a high $r$ value and a low p-value, it does not mean $X$ causes $Y$. There are three risks:
+
+- Direct Causality: $X$ drives $Y$ ($GDP \rightarrow Health$).
+- Reverse Causality: $Y$ drives $X$ ($Health \rightarrow GDP$: healthy people work more and create more wealth).
+- Confounding ($Z$): A third variable drives both (e.g., $Political Stability \rightarrow Health$ AND $GDP$).
+
+## Exercises
+
+### Exercise 1
+
+In social science, we often find "trade-offs." Let's look at the relationship between Year (time) and Life Expectancy for a specific country to see if things are improving.
+
+Filter the gapminder data for the country "Afghanistan" and calculate the correlation between `year` and `lifeExp`.
+
+```{r ex1, message=FALSE}
+# Filter data
+afghanistan_data <- gapminder %>% filter(country == "Afghanistan")
+
+# Plot it first!
+# ggplot(____, aes(x = ____, y = ____)) + geom_point()
+
+# Calculate correlation
+# cor(____$____, ____$____)
+```
+
+<details> <summary>Answer</summary>
+```{r answer1, message=FALSE}
+ggplot(afghanistan_data, aes(x = year, y = lifeExp)) + geom_point() + geom_line()
+
+cor(afghanistan_data$year, afghanistan_data$lifeExp)
+```
+
+</details>
+
+### Exercise 2
+
+We suspect that the relationship between wealth and health might be different depending on which continent you are in. Continent is our Z.
+
+Calculate the correlation for Europe and compare it to Africa.
+
+```{r ex2, message=FALSE}
+europe_2007 <- gapminder %>% filter(year == 2007, continent == "Europe")
+africa_2007 <- gapminder %>% filter(year == 2007, continent == "Africa")
+
+# Calculate cor for Europe
+cor(europe_2007$gdpPercap, europe_2007$lifeExp)
+
+# Calculate cor for Africa
+cor(africa_2007$gdpPercap, africa_2007$lifeExp)
+
+```
+
+**Question**: Which continent has a stronger link between wealth and health? Why might that be? What could be a hidden Z?
+
+<details> <summary>**Answer**</summary>
+The correlation for Europe (0.85) is significantly stronger than for Africa (0.38). In Europe, most countries have already passed the "basic needs" threshold. Wealth correlates strongly with health because more money translates into highly advanced medical technology and long-term care.
+
+In Africa, the relationship is weaker because health is often driven by factors other than national GDP, such as access to clean water, international aid, or the presence of specific infectious diseases. A country might have a rising GDP but still struggle with a localized health crisis, which "breaks" the correlation.
+
+
+A hidden confound like Infrastructure or Public Health Policy might be a much stronger driver of life expectancy than raw GDP.
+</details>
+
+### Extra, world tour!
+
+```{r world-tour}
+# Americas
+americas_2007 <- gapminder %>% filter(year == 2007, continent == "Americas")
+cor(americas_2007$gdpPercap, americas_2007$lifeExp)
+
+# Asia
+asia_2007 <- gapminder %>% filter(year == 2007, continent == "Asia")
+cor(asia_2007$gdpPercap, asia_2007$lifeExp)
+```
+
+## Simpson's Paradox
+
+Sometimes, a correlation for the "Whole World" looks completely different when you look at individual groups. This teaches us that a "Global Average" can be a lie.
+
+In this section, we compare the global correlation to the continental ones to see if our confound variable (Continent) changes the story.
+
+```{r simpson1, message=FALSE}
+# Calculating the global r
+cor(data_2007$gdpPercap, data_2007$lifeExp)
+
+## Let's see the correlations from Africa and Europe again
+
+cor(europe_2007$gdpPercap, europe_2007$lifeExp)
+cor(africa_2007$gdpPercap, africa_2007$lifeExp)
+
+```
+
+We can see this visually by drawing one line for the "World" and separate lines for each "Continent."
+
+
+```{r simpson, message=FALSE}
+
+global_cor <- cor(data_2007$gdpPercap, data_2007$lifeExp)
+
+# Visualizing the clouds
+ggplot(data_2007, aes(x = gdpPercap, y = lifeExp)) +
+  geom_point(aes(color = continent)) +
+  geom_smooth(method = "lm", color = "black", linetype = "dashed") + # Global trend
+  geom_smooth(aes(color = continent), method = "lm", se = FALSE) +  # Continental trends
+  scale_x_log10() + # Let's make it easier to see by scaling the X axis
+  labs(title = "One Global Line vs. Five Continental Lines",
+       subtitle = paste("Global Correlation is", round(global_cor, 2)),
+       x = "GDP per Capita (Log Scale)",
+       y = "Life Expectancy")
+
+```
+
+**Discussion**
+
+1. Does the black dashed line represent Africa well?
+
+2. Why is the line for Europe so much flatter at the top? (Hint: Think about "Diminishing Returns"—can you live forever if you are infinitely rich?)
+
+<details> <summary>**Answer**</summary>
+1. No. The black dashed line (the global average) is heavily influenced by high-income nations. For most African countries, the global line sits significantly above the actual data points. This means that if you used the global average to predict life expectancy in Africa based on GDP, you would be overestimating it.
+
+2. In lower-income settings, a small increase in wealth ($1,000 per person) can buy high-impact basics: clean water, vaccines, and antibiotics. This leads to a massive jump in life expectancy. Once a country is wealthy (like most of Europe), an extra $1,000 doesn't have the same impact. You already have clean water and vaccines. At this stage, you are spending money on very expensive end-of-life care or specialized surgery, which only adds a few months to the average lifespan. You cannot "buy" your way past the biological limit of human aging.
+
+</details>
+
+## Exercises
+
+### Exercise 3
+
+If you look at the whole world, you might see a positive correlation: larger countries have better health. But is it because they are large, or because the "large" countries in the dataset happen to be the wealthier ones (like China and India in their recent growth phases)?
+
+**Question**: Does living in a country with a high population mean you live longer? Let's check the correlation between `pop` and `lifeExp`.
+
+```{R ex3, message=FALSE}
+
+# Calculate global correlation
+cor(data_2007$pop, data_2007$lifeExp)
+```
+We will make two plots, one with the global relationship, another faceted by country.
+
+```{r ex3 plot, message=FALSE}
+ggplot(data_2007, aes(x = pop, y = lifeExp)) +
+  geom_point(aes(color = continent)) +
+  geom_smooth(method = "lm", se = FALSE) +
+  scale_x_log10() + # Population is huge, we need a Log scale!
+  labs(title = "Population vs Life Expectancy by Continent",
+       subtitle = "Does the 'Global' positive trend hold up in every continent?",
+       x = "Population (Log Scale)",
+       y = "Life Expectancy")
+
+ggplot(data_2007, aes(x = pop, y = lifeExp)) +
+  geom_point(aes(color = continent)) +
+  geom_smooth(method = "lm", se = FALSE) +
+  scale_x_log10() + 
+  facet_wrap(~continent) + 
+  labs(title = "Population vs Life Expectancy by Continent",
+       subtitle = "Does the 'Global' positive trend hold up in every continent?",
+       x = "Population (Log Scale)",
+       y = "Life Expectancy")
+```
+
+### Exercise 4
+
+Let's compare the correlation in **1952** (post-WWII) to **2007**.
+
+```{r history-link}
+data_1952 <- gapminder %>% filter(year == 1952)
+
+# Correlation in 1952
+cor(data_1952$gdpPercap, data_1952$lifeExp)
+
+# Correlation in 2007 (from before)
+cor(data_2007$gdpPercap, data_2007$lifeExp)
+```
+
+If the correlation is stronger now than it was in 1952, what does that tell us about the global economy and health?
+
+Let's plot it!
+
+```{r plot time, message=FALSE}
+# Combine the two years for a facet plot
+comparison_data <- gapminder %>% 
+  filter(year == 1952 | year == 2007)
+
+ggplot(comparison_data, aes(x = gdpPercap, y = lifeExp)) +
+  geom_point(aes(color = continent), alpha = 0.6) +
+  geom_smooth(method = "lm", color = "black", se = FALSE) +
+  scale_x_log10() +
+  facet_wrap(~year) +
+  labs(title = "The Strengthening of the Health-Wealth Link",
+       subtitle = "In 1952, the link was weak (0.27). In 2007, it is much stronger (0.67).",
+       x = "GDP per Capita (Log Scale)",
+       y = "Life Expectancy")
+```
+
+Why did the correlation get so much stronger?
+
+<details> <summary>**Answer**</summary>
+In 1952, many countries were still recovering from WWII or were under colonial rule. Healthcare was often determined by geography or political status rather than national wealth. A country could be relatively "wealthy" but have very low life expectancy due to the lack of modern medicine (antibiotics were just becoming common).
+
+By 2007, wealth translates much more reliably into health because the "products" of health are globally available for those who can afford them.
+
+</details> 
