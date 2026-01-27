@@ -147,7 +147,8 @@ ggplot(post_data, aes(x = factor(type))) +
 
 ### Exercise 3
 
-IQ scores follow a Normal Distribution (Bell Curve). The average (mean) is 100 and the standard deviation (spread) is 15.
+IQ scores follow a Normal Distribution (Bell Curve). The average is 100 and the standard deviation (spread) is 15.
+Let's sample a 1000 humans.
 
 Update the `mean` and `sd` in the rnorm function.
 

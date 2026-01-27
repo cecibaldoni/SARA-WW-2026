@@ -14,7 +14,57 @@ library(tidyverse)
 
 ## The T-test
 
-In this scenario, we will compare two groups with a t-test. The question we are asking is the following: does taking a week off social media reduce anxiety levels?
+Let's first generate some random data. We can use the `rnorm()` we encountered in the previous lesson.
+
+```{r simulate, message=FALSE}
+
+# Create two groups of random data
+group_A <- rnorm(n = 100, mean = 50, sd = 10)
+group_B <- rnorm(n = 100, mean = 60, sd = 10)
+
+# We need them combined in one tibble
+
+df <- tibble(score = c(group_A, group_B), # c() stands for combine, It takes the 100 numbers from group_A and the 100 numbers from group_B and stacks them into one long vertical list of 200 numbers.
+             group = rep(c("Group A", "Group B"), each = 100) #rep stands for repeat; create a column called group, and repeat the values GroupA and GroupB 100 times each
+             )
+```
+
+Before doing anything else, let's see the first few variables of each datasets, and let's plot it
+
+```{r eda, message=FALSE}
+# Look at the first few values
+head(group_A)
+head(group_B)
+
+# Look at the distribution
+ggplot(df, aes(x = score, fill = group)) +
+  geom_density(alpha = 0.5) +  # alpha makes it see-through
+  labs(title = "Comparing Distributions", x = "Value", y = "Density")
+```
+Finally, we can run a t-test:
+
+```{r ttest, message=FALSE}
+t.test(group_A, group_B)
+```
+Focus only on these 4 information:
+
+1. p-value: It tells you the probability that the difference you see is just due to random chance. 2.807e-10 is scientific notation for a very tiny number ($0.00000000028$). Since it is much smaller than 0.05, we reject the Null Hypothesis (the null hypothesis is always that there is not difference)
+2. estimates (mean of x and mean of y): this tells you the actual average of the data.
+3. 95% Confidence Interval: This provides a range for the difference between the two groups. We are 95% confident that the "true" difference between these populations is between roughly 7 and 12 points. Since this range does not include 0, it confirms the groups are truly different.
+4. t-statistic (t = -6.6489): This represents the distance between the means divided by the spread of the data. If it's 0, there's no difference between the groups. The negative sign just tells you the direction (the first group was smaller than the second group). In statistics, a -6 is just as strong as a +6.
+
+$$t = \frac{\text{Signal}}{\text{Noise}} = \frac{\text{Difference between Means}}{\text{Variation (Spread)}}$$
+
+*Note* about the Welch test: 
+By default, R runs the Welch Two Sample t-test instead of the "Student's" t-test. That is because a Student's t-test assumes that both groups have the exact same variance, but it is an unlikely situation in real-world data. The Welch test is more robust because it does not assume equal variance.
+
+## Scenario
+
+In this scenario, we will compare two groups with a t-test. 
+
+**Research Question**: Does taking a week-long break from social media reduce anxiety levels?
+
+**Study Design**: We recruited 15 people to delete their apps for a week (the Detox Group) and 15 people to continue their habits as usual (the Regular Group). We know from previous literature that anxiety scales usually have a "spread" or standard deviation of 5 points. We expect the "Regular" group to average around 30, while we predict the "Detox" group will be lower, averaging 20.
 
 **Null Hypothesis (**$H_0$): There is NO difference in anxiety between the groups.
 
@@ -136,7 +186,44 @@ If the 95% confidence interval includes 0, it means we cannot be certain there i
 
 ANOVA (*AN*alysis *O*f *VA*riance) is used when you have three or more groups and you want to know if their averages (means) are different. If you run many T-tests between 2 groups, you increase the chance of finding a "false positive" (thinking something is significant when it is just luck). ANOVA looks at everything at once to keep the results reliable.
 
-For our scenario, a researcher wants to know if the medium of reading (Physical Book, E-reader, or Audio-book) affect how much information people retain.
+Let's sample our data first.
+
+```{r sampleAOV, message=FALSE}
+g1 <- rnorm(50, mean = 10, sd = 10)
+g2 <- rnorm(50, mean = 20, sd = 10)
+g3 <- rnorm(50, mean = 30, sd = 10)
+
+demo_data <- tibble(value = c(g1, g2, g3),
+                    group = rep(c("A", "B", "C"), each = 50))
+
+# Let's visualise
+
+ggplot(demo_data, aes(x = group, y = value, fill = group)) +
+  geom_boxplot() +
+  labs(title = "Visualizing Differences Between Groups")
+
+```
+
+To run an ANOVA in R, we use the `aov()` function.
+
+If you just run `aov()`, R calculates the math but doesn't show you the p-value: it stores all the complex details inside a "model object." To see the table with the p-value, we must wrap that object in the `summary()` function.
+
+```{r aov-ex, message=FALSE}
+
+model <- aov(value ~ group, data = demo_data)
+summary(model)
+
+```
+The ANOVA output confirms a highly significant difference between the groups. The p-value of $< 2 \times 10^{-16}$ is well below the 0.05 threshold, meaning we reject the null hypothesis that all means are equal. This is driven by an F-value of 49.11, which shows the "signal" from the group differences is 49 times stronger than the "noise" within the groups.The Mean Square values show that the average variance explained by the group categories (4784) vastly outweighs the unexplained residual variance (97). With 2 degrees of freedom for the groups and 147 for the residuals, the three asterisks confirm the results are significant at the highest level.
+
+## Scenario
+
+A researcher wants to know if the medium of reading affects how much information people retain. 
+You are testing 15 people total (5 in each group). Retention is measured on a scale of 1–100.
+
+- Physical book (group 1): the mean is 88 and sd is 3
+- E-reader (group 2): the mean is 82 and sd is 3
+- Audiobook (group 3): the mean is 75 and sd is 3
 
 **The Null Hypothesis (**$H_0$): All groups are exactly the same. There is no difference in their retention
 score. \* **The Alternative Hypothesis (**$H_a$): At least one group has a different retention score than the others.
@@ -154,9 +241,7 @@ reading_data <- tibble(medium = c(rep("Physical", 5), rep("E-reader", 5), rep("A
 head(reading_data, 10)
 ```
 
-To run an ANOVA in R, we use the `aov()` function.
-
-If you just run `aov()`, R calculates the math but doesn't show you the p-value: it stores all the complex details inside a "model object." To see the table with the p-value, we must wrap that object in the `summary()` function.
+Now, let's do the ANOVA. We will use the function `aov()`
 
 ```{r anova, message=FALSE}
 # We create the model and save it as 'my_anova'
@@ -250,9 +335,44 @@ summary(therapy_model)
 
 In the previous tests (T-test and ANOVA), we were looking for differences in averages of numbers. In a Chi-Square test, we don't have averages. Instead, we have counts. We are counting how many people fall into specific categories.
 
-In this scenario we are asking this question: is there a link between employment type (Freelance vs. Salaried) and job satisfaction (Satisfied vs. Not Satisfied)?
+Unlike the T-test or ANOVA, which use long lists of numbers, a Chi-Square test usually requires a Contingency Table (a matrix). This table cross-tabulates two categories.
 
 In R, we use the `chisq.test()` function. To use it correctly, we need to reorganise the data into a matrix format, not in a tibble.
+
+```{r emptychi, message=FALSE}
+# Create a raw matrix with 4 numbers
+# We tell R there are 2 rows, and to fill them left-to-right (byrow = TRUE)
+demo_matrix <- matrix(c(10, 30, 
+                        25, 15), 
+                      nrow = 2, 
+                      byrow = TRUE)
+
+# View the matrix
+demo_matrix
+```
+
+In R, the standard function is `chisq.test()`. You simply pass the matrix you created into the function.
+
+```{r chitest, message=FALSE}
+# Run the test and save the output
+chi_results <- chisq.test(demo_matrix)
+
+chi_results
+```
+
+- p-value: There is only a 0.16% chance that you would see this specific distribution if the two categories were totally unrelated. Because this is so low, you reject the Null Hypothesis. You have found a significant link.
+- X-squared (9.9556). this number  adds up how much your Observed numbers differ from the Expected (perfectly balanced) numbers. If your data matched the "Expected" table perfectly, X-squared would be 0. A score of 9.95 is quite high showing a strong "signal" that the two variables (Employment Type and Satisfaction) are not independent each other.
+
+the variable Employment Type appears to be "influencing" the likelihood of the Satisfaction outcome. If there were no influence, both groups would have roughly the same percentage (e.g., both 70%)
+
+## Scenario
+
+In this scenario we are asking this question: is there a link between employment type (Freelance vs. Salaried) and job satisfaction (Satisfied vs. Not Satisfied)?
+
+We surveyed 100 people:
+
+- Freelance Group (50 total): 30 are Satisfied; 20 are Not Satisfied.
+- Salaried Group (50 total): 40 are Satisfied; 10 are Not Satisfied.
 
 ```{r chi-squared, message=FALSE}
 

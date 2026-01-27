@@ -1,0 +1,128 @@
+---
+title: "C15-C16-Hypothesis Testing"
+author: "Cecilia Baldoni & Kavitha Kannan"
+format: html
+---
+
+## Setup
+
+We continue using the **tidyverse** for visualization and the **gapminder** dataset. We will focus our analysis on the year 2007 to maintain a clear "snapshot" of global relationships.
+
+```{r setup, message=FALSE}
+library(tidyverse)
+library(gapminder)
+
+data_2007 <- gapminder %>% 
+  filter(year == 2007)
+
+```
+
+# Linear Model
+
+In the previous session, we used correlation to see if two variables were linked. Now, we use Linear Regression to find the specific mathematical rule ($y = a + bx$) that describes that link.In R, we use the lm() function, which stands for Linear Model.The notation uses the tilde ~. We read this as: "Model the Dependent Variable ($Y$) based on the Independent Variable ($X$)."
+
+```{r model, message=FALSE}
+# We create the model: Life Expectancy as a function of GDP per Capita
+# Formula: y ~ x
+model_wealth <- lm(lifeExp ~ gdpPercap, data = data_2007)
+
+# If we just print the model, R shows us only the Intercept (a) and the Slope (b)
+model_wealth
+```
+
+Interpreting the Coefficients:
+- Intercept [$a$]: 53.95. This is the predicted life expectancy if GDP per capita were 0
+- gdpPercap [$b$]: 0.00076. This is the Slope. For every $1 increase in GDP per capita, life expectancy is predicted to increase by 0.00076 years
+
+To see the statistical significance and the explanatory power ($R^2$), we must wrap the model in the summary() function.
+
+```{r summary, message=FALSE}
+summary(model_wealth)
+```
+
+Key values to check:
+- Pr(>|t|): This is the p-value for our slope. Since it is < 2e-16 (much smaller than 0.05), we conclude that GDP per capita is a statistically significant predictor of Life Expectancy.
+- Multiple R-squared: 0.46. This means that wealth explains 46% of the variation in global life expectancy. The remaining 54% is due to other factors (residuals).
+
+Let's visualise the residuals:
+
+```{r plot, message=FALSE}
+ggplot(data_2007, aes(x = gdpPercap, y = lifeExp)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm";, color = "blue") +
+  labs(title = "Linear Regression: Health vs Wealth",
+       x = "GDP per Capita",
+       y = "Life Expectancy")
+```
+
+## Exercises
+
+
+### Exercise 1
+
+Let's look at a different dataset: `mtcars`
+
+```{r cars, message=FALSE}
+str(mtcars)
+```
+
+Does having more horsepower ($X$, hp) result in a faster car (a lower acceleration time, $Y$, qsec)?
+
+```{r model-speed, message=FALSE}
+# We are predicting 'qsec' (seconds) based on 'hp' (horsepower)
+model_speed <- lm(qsec ~ hp, data = mtcars)
+
+summary(model_speed)
+
+
+par(mfrow = c(1, 2))
+
+plot(model_speed, which = 1:2)
+```
+
+
+### Exercise 2
+
+In biology, we often find that the size of one body part scales predictably with the overall size of the animal. We will investigate if a penguin's Flipper Length ($X$) is a reliable predictor of its Body Mass ($Y$).
+
+```{r penguins, message=FALSE}
+# Ensure the palmerpenguins package is installed
+library(palmerpenguins)
+
+# We drop rows with missing values to ensure the lm() function runs smoothly
+penguins_clean <- penguins %>% drop_na()
+
+#ggplot
+
+ggplot(penguins_clean, aes(x = flipper_length_mm, y = body_mass_g)) +
+  geom_point(aes(color = species), alpha = 0.5) +
+  geom_smooth(method = "lm", color = "black", se = FALSE) +
+  labs(title = "Linear Regression: Flipper Length vs. Body Mass",
+       subtitle = "A classic example of biological linear scaling",
+       x = "Flipper Length (mm)",
+       y = "Body Mass (g)")
+```
+
+For every additional millimeter of flipper length, how many grams of body mass do we expect a penguin to gain?
+
+```{r penguins-model, message=FALSE}
+# Dependent variable (y): body_mass_g
+# Independent variable (x): flipper_length_mm
+model_penguins <- lm(body_mass_g ~ flipper_length_mm, data = penguins_clean)
+
+summary(model_penguins)
+```
+
+Diagnostic plots:
+
+```{r diagnostic, message=FALSE}
+par(mfrow = c(1, 2))
+plot(model_penguins, which = 1:2)
+par(mfrow = c(1, 1))
+```
+
+You will notice that even with our penguins, the red line on the left isn't perfectly flat. It dips in the middle and rises at the ends. This is a classic sign that our 'Linear' assumption isn't 100% perfect.
+
+In the real world, biological growth isn't always a simple addition. A penguin that is twice as long isn't necessarily just twice as heavy—it might be four times as heavy. When we force a straight line onto a relationship that is actually a slight curve, the 'errors' (residuals) show us exactly where the line is missing the mark.
+
+Does this mean our model is 'wrong'? Not necessarily. In social science and biology, we often use linear regression as a 'First-Order Approximation.' It gives us a very good general idea of the trend, even if it doesn't capture the subtle curve of nature. It teaches us that every model is a trade-off between simplicity and perfect accuracy.
